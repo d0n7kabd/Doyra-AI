@@ -103,22 +103,22 @@
     </div>
 
     <div class="gesture-photos">
-      <!-- PHOTO SLOTS 2–5: bum, bak, kichik bak, noxun. Replace each .photo-slot__empty div with
+      <!-- Stroke diagrams (gestures.js). To use real photos later, replace a <button> with
            <img src="assets/photos/<name>.jpg" alt="..."> -->
       <figure class="photo-slot" data-photo="bum">
-        <div class="photo-slot__empty"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star8"/></svg><span>Photo: bum</span></div>
+        <button type="button" class="gesture-diagram" data-gesture="bum"><span class="gd-tap" aria-hidden="true">tap to hear</span></button>
         <figcaption>bum</figcaption>
       </figure>
       <figure class="photo-slot" data-photo="bak">
-        <div class="photo-slot__empty"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star8"/></svg><span>Photo: bak</span></div>
+        <button type="button" class="gesture-diagram" data-gesture="bak"><span class="gd-tap" aria-hidden="true">tap to hear</span></button>
         <figcaption>bak</figcaption>
       </figure>
       <figure class="photo-slot" data-photo="kichik-bak">
-        <div class="photo-slot__empty"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star8"/></svg><span>Photo: kichik bak</span></div>
+        <button type="button" class="gesture-diagram" data-gesture="kichik-bak"><span class="gd-tap" aria-hidden="true">tap to hear</span></button>
         <figcaption>kichik bak</figcaption>
       </figure>
       <figure class="photo-slot" data-photo="noxun">
-        <div class="photo-slot__empty"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star8"/></svg><span>Photo: noxun</span></div>
+        <button type="button" class="gesture-diagram" data-gesture="noxun"><span class="gd-tap" aria-hidden="true">tap to hear</span></button>
         <figcaption>noxun</figcaption>
       </figure>
     </div>
@@ -377,6 +377,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script src="script.js"></script>
 <script type="module" src="doira3d.js"></script>
+<script src="gestures.js" defer></script>
 <script src="paper.js" defer></script>
 </body>
 </html>
