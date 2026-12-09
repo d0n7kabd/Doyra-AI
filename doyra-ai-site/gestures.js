@@ -30,9 +30,9 @@
     },
     'kichik-bak': {
       key: 'kichik_bak_main', hand: 'main', title: 'kichik bak', syl: 'ta',
-      where: 'same area as bak, ring finger only, lighter',
+      where: 'near the rim, ring finger only, lighter',
       note: 'ring finger only',
-      tip: { r: 70, a: -20 }, from: -58,
+      tip: { r: 99, a: 4 }, from: -52,
       fingers: [[-40, -64, 48, 0, 'curl'], [-20, -70, 52, 0, 'curl'], [0, 0, 104, 0, 'strike'], [20, -58, 42, 0, 'curl']],
       label: { finger: 2, text: 'ring' },
       zone: { r: 13 },
