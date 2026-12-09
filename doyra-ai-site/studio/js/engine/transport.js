@@ -63,6 +63,15 @@ export class Transport {
     this.schedule();
   }
 
+  // Follow an outside clock (the YouTube video): move the song-time anchor
+  // without re-queuing strokes already scheduled. A big jump is a seek.
+  follow(t) {
+    if (!this.playing || Math.abs(this.position - t) > 1) { this.play(t); return; }
+    this.startCtx = this.ctx.currentTime;
+    this.startSong = t;
+    if (this.scheduledTo < t) this.scheduledTo = t;
+  }
+
   stop(keepPos = false) {
     if (!this.playing) return;
     this.pos = keepPos ? this.position : Math.min(this.position, this.duration);

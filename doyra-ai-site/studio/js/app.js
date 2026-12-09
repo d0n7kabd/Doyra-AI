@@ -1,7 +1,7 @@
 // Doyra Studio: pick a song (or bring your own) and hear it with a doira part
 // built for that song: its own drums, a style groove, or an usul.
 import { audioContext, decode, toAnalysisPCM, analyze, StrokeBank } from './engine/audio.js';
-import { Transport } from './engine/transport.js';
+import { Transport } from './engine/transport.js?v=20261209y';
 import { arrange, bytesSeed } from './engine/arranger.js';
 import { USULS } from './usuls.js';
 import { usulPattern, cyclePositions } from './patterns.js';
@@ -11,6 +11,7 @@ import { Doira } from './doira.js';
 import { detectEngine, processOnServer } from './engine-client.js';
 import { saveSong, listSongs, getSong, hasSong, removeSong } from './mysongs.js';
 import { initGenerateView } from './generate-view.js';
+import { YouTubeSong } from './youtube.js?v=20261209y';
 
 const $ = (id) => document.getElementById(id);
 const PLAYER = 'doniyor';
@@ -31,6 +32,7 @@ const state = {
   style: null,      // { detected, confidence, scores, override }
   engine: { kind: 'browser', demucs: false },
   job: 0,           // guards against a slow upload finishing after another song was opened
+  yt: null,         // the song's official YouTube video, when its audio isn't on this computer
 };
 
 const drum = new Doira($('drum'));
@@ -102,7 +104,7 @@ async function openLibrarySong(s) {
     const buffer = audio ? await decode(audio) : null;
     if (job !== state.job) return;
     await startSong({ id: s.id, title: s.title, artist: s.artist, kind: 'library', files: info.files,
-      seed: info.seed, drums16: info.drums16 || null }, buffer, info.analysis);
+      seed: info.seed, drums16: info.drums16 || null, youtube: info.youtube || null }, buffer, info.analysis);
   } catch (e) {
     console.error(e);
     fail("This song couldn't be opened.");
@@ -186,12 +188,14 @@ async function startSong(meta, buffer, analysis) {
   t.onStroke(onStroke);
   state.transport = t;
   const both = document.querySelector('[data-mix="both"]');
-  both.disabled = !buffer;
-  setPressed('[data-group="mix"]', buffer ? '[data-mix="both"]' : '[data-mix="doira"]');
-  note(buffer ? '' : "The song itself stays on the author's laptop. Here the doira plays alone, on the song's beat.");
-  applyMix();
+  const viaYouTube = !buffer && !!meta.youtube;
+  both.disabled = !buffer && !viaYouTube;
+  setPressed('[data-group="mix"]', buffer || viaYouTube ? '[data-mix="both"]' : '[data-mix="doira"]');
+  note(buffer || viaYouTube ? '' : "The song itself stays on the author's laptop. Here the doira plays alone, on the song's beat.");
   applyRhythm();
   $('player').hidden = false;
+  if (viaYouTube) { await startYouTube(meta.youtube); return; }
+  applyMix();
   t.play(0);
   // browsers only start sound after a tap; if this start came too late, ask for one
   if (audioContext().state !== 'running') {
@@ -212,6 +216,9 @@ async function ensureBank() {
 }
 
 function stopSong() {
+  if (state.yt) { state.yt.destroy(); state.yt = null; }
+  $('yt-wrap').hidden = true;
+  $('sync-row').hidden = true;
   if (state.transport) state.transport.stop();
   state.transport = null;
   state.lastStroke = null;
@@ -334,10 +341,67 @@ function applyRhythm() {
   renderFacts();
 }
 
+const mixBoth = () => document.querySelector('[data-mix="both"]').getAttribute('aria-pressed') === 'true';
+const ytActive = () => !!(state.yt && state.yt.ready && mixBoth());
+
 function applyMix() {
-  const both = document.querySelector('[data-mix="both"]').getAttribute('aria-pressed') === 'true';
-  if (state.transport) state.transport.setMix({ song: both ? 0.85 : 0, doira: 1 });
+  const both = mixBoth(), t = state.transport;
+  if (t) t.setMix({ song: both ? 0.85 : 0, doira: 1 });
+  if (!state.yt || !t) return;
+  $('yt-wrap').hidden = !both;
+  if (both) {                       // hand the clock to the video
+    const was = t.playing, pos = t.position;
+    t.stop(true);
+    state.yt.seekSong(pos);
+    if (was) state.yt.play();
+  } else {                          // doira alone, on its own clock
+    const was = state.yt.playing, pos = Math.max(0, state.yt.songTime);
+    state.yt.pause();
+    t.seek(pos);
+    if (was) t.play(pos);
+  }
+  syncPP();
 }
+
+// ---------------------------------------------------------------- YouTube
+
+async function startYouTube(info) {
+  const job = state.job;
+  const yt = new YouTubeSong($('yt'), info);
+  state.yt = yt;
+  $('yt-wrap').hidden = false;
+  note('The song plays from its official YouTube video. The doira is generated live and follows it.');
+  if (new URLSearchParams(location.search).has('sync')) { $('sync-row').hidden = false; showSync(); }
+  yt.onState(() => syncPP());
+  try {
+    await yt.mount();
+  } catch (e) {
+    console.error(e);
+    if (job !== state.job || state.yt !== yt) return;
+    yt.destroy(); state.yt = null;
+    $('yt-wrap').hidden = true;
+    document.querySelector('[data-mix="both"]').disabled = true;
+    setPressed('[data-group="mix"]', '[data-mix="doira"]');
+    note("The video can't play here, so the doira plays alone, on the song's beat.");
+    applyMix();
+    state.transport.play(0);
+    return;
+  }
+  if (job !== state.job || state.yt !== yt) return;
+  yt.play();                          // may be blocked until a tap; ▶ then starts it
+}
+
+function showSync() {
+  const yt = state.yt, s = state.song;
+  if (!yt || !s) return;
+  $('sync-val').textContent = `${yt.offset.toFixed(3)} s`;
+  $('sync-json').textContent = `"${s.id}": { "id": "${yt.id}", "offset": ${yt.offset.toFixed(3)} }`;
+}
+document.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
+  if (!state.yt) return;
+  state.yt.offset = Math.round((state.yt.offset + Number(b.dataset.nudge)) * 1000) / 1000;
+  showSync();
+}));
 
 document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -454,6 +518,12 @@ function togglePlay() {
   const t = state.transport;
   if (!t) return;
   audioContext();
+  if (ytActive()) {
+    if (state.yt.playing) state.yt.pause();
+    else { if ($('msg').textContent.startsWith('Tap ▶')) note(''); state.yt.play(); }
+    syncPP();
+    return;
+  }
   if (t.playing) t.stop(true);
   else {
     if ($('msg').textContent.startsWith('Tap ▶')) note('');
@@ -462,7 +532,7 @@ function togglePlay() {
   syncPP();
 }
 function syncPP() {
-  const on = !!(state.transport && state.transport.playing);
+  const on = ytActive() ? state.yt.playing : !!(state.transport && state.transport.playing);
   $('pp').setAttribute('aria-pressed', String(on));
   $('pp').setAttribute('aria-label', on ? 'Pause' : 'Play');
 }
@@ -472,7 +542,8 @@ function seekFromPointer(e) {
   const t = state.transport;
   if (!t) return;
   const r = scrub.getBoundingClientRect();
-  t.seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * t.duration);
+  const to = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * t.duration;
+  if (ytActive()) { state.yt.seekSong(to); t.stop(true); t.pos = to; } else t.seek(to);
   state.lastStroke = null;
 }
 scrub.addEventListener('pointerdown', (e) => { scrub.setPointerCapture(e.pointerId); seekFromPointer(e); });
@@ -480,8 +551,9 @@ scrub.addEventListener('pointermove', (e) => { if (scrub.hasPointerCapture(e.poi
 scrub.addEventListener('keydown', (e) => {
   const t = state.transport;
   if (!t) return;
-  if (e.key === 'ArrowRight') t.seek(t.position + 5);
-  if (e.key === 'ArrowLeft') t.seek(t.position - 5);
+  const step = e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0;
+  if (!step) return;
+  if (ytActive()) state.yt.seekSong(Math.max(0, state.yt.songTime + step)); else t.seek(t.position + step);
 });
 document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && state.transport && !e.target.closest('button, input')) { e.preventDefault(); togglePlay(); }
@@ -538,6 +610,12 @@ function frame() {
   const now = performance.now() / 1000, dt = Math.min(0.05, now - last);
   last = now;
   const t = state.transport;
+  if (t && ytActive()) {            // the doira follows the video's clock
+    const yt = state.yt, target = yt.songTime;
+    if (yt.playing && target >= 0 && target < t.duration) {
+      if (!t.playing || Math.abs(t.position - target) > 0.035) t.follow(target);
+    } else if (t.playing) t.stop(true);
+  }
   if (t) {
     t.tick();
     const pos = t.position;
@@ -560,7 +638,7 @@ function frame() {
     } else if (!ev) {
       drum.progress = -1;
     }
-    if (!t.playing && $('pp').getAttribute('aria-pressed') === 'true') syncPP();
+    if (!ytActive() && !t.playing && $('pp').getAttribute('aria-pressed') === 'true') syncPP();
   }
   drum.draw(now, dt);
   requestAnimationFrame(frame);
