@@ -82,11 +82,13 @@
         <p class="lede">The doira is the frame drum of Uzbek and Tajik music. It is taught from notation, but much of how it is played passes from teacher to student by ear.</p>
       </div>
 
-      <!-- PHOTO SLOT 1 of 5: doira. Replace the .photo-slot__empty div with
-           <img src="assets/photos/doira.jpg" alt="The doira, front view"> -->
-      <figure class="photo-slot photo-slot--tall" data-photo="doira">
-        <div class="photo-slot__empty"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star8"/></svg><span>Photo: the doira</span></div>
-        <figcaption>The doira</figcaption>
+      <!-- 3D doira (doira3d.js). If WebGL is missing, the empty slot stays. -->
+      <figure class="photo-slot photo-slot--tall doira3d" id="doira3d" data-photo="doira">
+        <div class="doira3d__stage">
+          <div class="photo-slot__empty"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#star8"/></svg><span>Loading the doira…</span></div>
+          <p class="doira3d__hint" aria-hidden="true">Drag to turn · tap to play</p>
+        </div>
+        <figcaption>The doira in 3D. Turn it to see the rings inside; tap the middle of the skin for a bum, near the edge for a bak. <span class="doira3d__readout" aria-live="polite"></span></figcaption>
       </figure>
     </div>
 
@@ -372,7 +374,9 @@
   </defs>
 </svg>
 
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script src="script.js"></script>
+<script type="module" src="doira3d.js"></script>
 <script src="paper.js" defer></script>
 </body>
 </html>
