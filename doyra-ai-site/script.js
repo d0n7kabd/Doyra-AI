@@ -123,6 +123,7 @@
   }
   // The 3D doira (doira3d.js) plays the same recordings through this.
   window.doyraHit = (key) => { if (BY_KEY[key]) hit(key, { model: true }); };
+  window.doyraUnlock = () => Sound.unlock();
 
   // ---------- rhythm engine: the to'y cycle ----------
   // 12 strokes: kichik bum, kichik bak, kichik bak, four times.
