@@ -183,6 +183,9 @@ em { font-style: italic; }
 }
 .hero-sub { max-width: 30ch; font-size: clamp(18px, 1.3vw + 10px, 23px); margin: 0 0 32px; color: #dcd3c0; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-facts { list-style: none; margin: 34px 0 0; padding: 18px 0 0; display: flex; flex-wrap: wrap; gap: 10px 28px;
+  border-top: 1px solid rgba(242,207,124,.22); font-family: var(--f-mono); font-size: 13px; letter-spacing: .02em; color: #cfc6b2; }
+.hero-facts b { font-family: var(--f-display); font-size: 22px; font-weight: 700; color: var(--gold); margin-right: 6px; letter-spacing: 0; }
 
 .hero-drum {
   position: relative;
@@ -232,7 +235,7 @@ em { font-style: italic; }
 @keyframes drip { 0%{transform:scaleY(0)} 50%{transform:scaleY(1)} 100%{transform:scaleY(1);opacity:0} }
 
 /* hero intro choreography */
-.hero-title .line, .hero .eyebrow, .hero-sub, .hero-actions {
+.hero-title .line, .hero .eyebrow, .hero-sub, .hero-actions, .hero-facts {
   animation: rise 1s cubic-bezier(.2,.8,.2,1) both;
 }
 .hero .eyebrow { animation-delay: .05s; }
@@ -241,6 +244,7 @@ em { font-style: italic; }
 .hero-title .line:nth-child(3) { animation-delay: .39s; }
 .hero-sub { animation-delay: .6s; }
 .hero-actions { animation-delay: .75s; }
+.hero-facts { animation-delay: .9s; }
 @keyframes rise { from { opacity: 0; transform: translateY(40px); } }
 .hero-drum { animation: spin-in 1.6s cubic-bezier(.2,.8,.2,1) both .1s; }
 @keyframes spin-in { from { opacity: 0; transform: rotate(-40deg) scale(.82); } }
