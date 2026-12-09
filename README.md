@@ -28,7 +28,7 @@ in 86% of strokes inside phrases, tested on usuls it had never heard (bum vs
 bak 94%, hand 89%).
 
 **Level 2: where in the cycle.** A model that ignored the usul cycle kept at
-most 28% of generated cycles intact; a cycle-aware generator kept 100%.
+most 25% of generated cycles intact; a cycle-aware generator kept 100%.
 Identifying the usul from audio worked in 11 of 33 cases at first, and in
 105 of 119 passages of 20 strokes (88%) with the retrained classifier.
 
