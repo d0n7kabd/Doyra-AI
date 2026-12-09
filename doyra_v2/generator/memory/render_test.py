@@ -37,7 +37,7 @@ def save(y, path, dur=20):
 torch.manual_seed(0)
 m = GPT(); m.load_state_dict(torch.load('gpt.pt'))
 rng = np.random.default_rng(7); key = {}
-for t in load():
+for t in [t for t in load() if t['name'].endswith('_free')]:   # real clips from the original free takes
     e, u, P, bp = t['event'], t['usul'], t['P'], t['beat_period']
     # real: his held-out playing (last 20% of the take), real times
     tt = np.array(e['t']); cut = np.percentile(tt, 80)

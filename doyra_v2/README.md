@@ -12,6 +12,11 @@ Results (each usul tested on a model that never heard it):
 
 Audio files are not included; keep them in data/ locally.
 
+## Generator with memory (Dec 2026)
+- `generator/memory/`: Transformer and LSTM trained on the November free takes plus an 11-minute December
+  session of mixed free playing (`generator/memory/mix_session/`). Method, results and how to run it are in
+  `generator/memory/README.md`.
+
 ## Variation generator (free-playing takes, Nov 2026)
 - `generator/cyclegen2.py` + `generator/beats2.py`: current version. Finds the beat and the usul cycle in a free take
   (cycles of 4 or 8 beats), keeps rests, cuts the take into whole real cycles, and re-orders them using joins that

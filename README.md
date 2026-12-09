@@ -45,7 +45,12 @@ got 2 of 9.
 **Generator.** A generator that puts whole cycles of Doniyor's own free
 playing in a new order fooled his current doira teacher in 2 of 7 blind
 pairs; in the others he heard "poor transitions between variations in the
-rhythm." It now runs live in Doyra Studio (Generate).
+rhythm." It now runs live in Doyra Studio (Generate). A small Transformer
+trained on 23 minutes of his free playing (six November takes plus an
+11-minute December session) predicts held-out playing far better than a
+Markov chain (perplexity 3.8 against 6.3), and 90% of its generated cycles
+are as close to his real playing as his own new cycles, without copying any
+(`doyra_v2/generator/memory/`).
 
 This repository contains the Level 1 classifier (`src/doyra_ai`), the
 dataset it was trained on, the phrase-level drafts and analysis that

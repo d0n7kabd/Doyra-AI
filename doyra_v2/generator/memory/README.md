@@ -1,4 +1,4 @@
-# A generator with memory (December 2026)
+# A generator with memory (December 2026, version 2)
 
 This folder replaces the first-order Markov generator. The Markov chain chose each stroke only from
 the stroke before it, so it had no memory of the phrase or the cycle. The models here read the whole
@@ -10,12 +10,16 @@ Everything below can be re-run with the scripts in this folder (see "Run it").
 
 ### 1. Data
 
-The six free-playing takes (about two minutes each: Usuls 1–5 played the way I play them at weddings,
-with my own variations, and rez for Usul 6): 3,461 strokes in total.
+- **November 2026:** six free-playing takes (about two minutes each: Usuls 1–5 played the way I play
+  them at weddings, with my own variations, and rez for Usul 6): 3,461 strokes.
+- **December 2026 (version 2):** 11 minutes of mixed free playing in three long takes, moving from one
+  usul to another: 2,957 strokes. The scripts are in `mix_session/` (see "Version 2" below).
+
+About 23 minutes in all.
 Each stroke has a time, a type from the retrained classifier (B = bum, k = main-hand bak,
 S = secondary-hand bak) and a loudness.
 
-Each take is split **in time**: the first 70% is for training, the next 10% for choosing when to stop
+Each take (and each one-usul stretch of the December session) is split **in time**: the first 70% is for training, the next 10% for choosing when to stop
 training (validation), and the last 20% is never seen by any model (test).
 The taught takes are not used for training here, because the generator should learn free playing.
 
@@ -44,7 +48,7 @@ USUL_2  BEAT_0  SUB_0 STR_B VEL_2  SUB_8 STR_k VEL_1  SUB_16 STR_k VEL_1  BEAT_1
 
 Because every stroke carries its place in the cycle, the models always know where they are in the
 usul. This follows REMI (Huang & Yang, 2020) and S. Dubnov's advice (personal communication, 2026).
-There are 45 different tokens, and 11,976 tokens in total.
+There are 45 different tokens, and 22,446 tokens in total (11,976 in version 1).
 
 ### 4. Models (`models.py`)
 
@@ -100,46 +104,70 @@ and the place differs by less than a quarter beat.
 **C. Listening.** A blind test with my teacher: real held-out playing vs. Transformer playing, both
 rebuilt with the same strokes so that only the playing differs (`render_test.py`).
 
-## Results
+## Results (version 2: November + December playing)
 
-### A. Predicting held-out playing (2,273 test tokens)
+### A. Predicting held-out playing
 
-| Model | Perplexity ↓ | Next-stroke accuracy | Timing within ±18 ms |
-| --- | --- | --- | --- |
-| Markov chain (old baseline) | 6.25 | 43% | 48% |
-| n-gram, n = 4 | 7.15 | 46% | 50% |
-| n-gram, n = 8 | 10.14 | 46% | 48% |
-| LSTM | 3.98 | 53% | 53% |
-| **Transformer** | **3.83** | **55%** | **55%** |
+Three test sets: all held-out playing (4,402 tokens), the held-out part of the November takes only
+(2,273 tokens, the same test as version 1), and the held-out part of the December session (2,129 tokens).
+The version-1 models were trained on the November takes only, so for them the December playing is completely new.
 
-Longer n-grams get worse: with this little data most long contexts were never seen, so the counts
-are no help. The two models with real memory roughly halve the uncertainty of the Markov chain.
-Free playing is hard to predict, even for the player. 55% next-stroke accuracy means the model often
-picks a different variation than the one I actually played.
+| Model | Perplexity, all ↓ | Next stroke, all | Timing ±18 ms, all | Perplexity, Nov test | Perplexity, Dec test |
+| --- | --- | --- | --- | --- | --- |
+| Markov chain (old baseline) | 6.29 | 46% | 47% | 6.03 | 6.58 |
+| n-gram, n = 4 | 6.82 | 42% | 47% | 6.09 | 7.71 |
+| n-gram, n = 8 | 10.19 | 43% | 43% | 9.05 | 11.56 |
+| LSTM, version 1 (Nov only) | 4.49 | 49% | 50% | 3.98 | 5.09 |
+| Transformer, version 1 (Nov only) | 4.51 | 50% | 49% | 3.83 | 5.38 |
+| LSTM, version 2 | 3.96 | 49% | 50% | 3.70 | 4.25 |
+| **Transformer, version 2** | **3.78** | **50%** | **51%** | **3.52** | **4.08** |
 
-Trained three times with different random seeds, the results hardly move:
-LSTM perplexity 4.02 ± 0.04 and next-stroke accuracy 54.1%; Transformer 3.81 ± 0.03 and 55.6%
-(timing 53.9% and 55.4%). The table shows the first run, which is the one used below.
-All runs are in `heldout_results.json` and `heldout_seeds.json`.
+- More playing made the models surer: on the November test the Transformer went from 3.83 to 3.52,
+  and on the December playing from 5.38 (never heard) to 4.08.
+- It did not guess more strokes right: 55% on the November test in both versions. On the December test
+  the Markov chain guesses the next stroke a little more often (49%) than the Transformer (45%).
+  The December strokes were labeled only by the classifier (average confidence 0.69) and the usul was
+  found automatically, so this part of the data is noisier.
+- Trained three times with different random seeds (all test): Transformer perplexity 3.79 ± 0.02 and
+  next-stroke accuracy 51.3%; LSTM 3.97 ± 0.06 and 51.2%. The table shows the first run, which is the one
+  used below. All runs are in `heldout_results.json` and `heldout_seeds.json`.
 
 ### B. Generated cycles compared with real playing (30 cycles per usul, average over the six usuls)
 
-| | Realistic ↑ | Copied | Copied 8-stroke runs | Distance to nearest real cycle | JS position | JS strokes per cycle | JS 3-stroke sequences |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| My held-out playing (reference) | 90% | 1.9% | 4.3% | 0.51 | 0.03 | 0.24 | 0.09 |
-| Markov chain | 67% | 0% | 0% | 0.62 | 0.04 | 0.48 | 0.15 |
-| n-gram, n = 4 | 72% | 0% | 0% | 0.61 | 0.04 | 0.55 | 0.15 |
-| LSTM | 92% | 0% | 0.6% | 0.52 | 0.05 | 0.34 | 0.13 |
-| **Transformer** | **92%** | **0%** | **0.6%** | **0.49** | 0.05 | 0.37 | 0.15 |
+| | Realistic ↑ | Copied | Copied 8-stroke runs | Distance to nearest real cycle | JS position | JS strokes per cycle | JS 3-stroke sequences | Strokes per beat |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| My held-out playing (reference) | 90% | 0.5% | 2.6% | 0.53 | 0.02 | 0.19 | 0.07 | 2.16 |
+| Markov chain | 75% | 0% | 0.1% | 0.62 | 0.03 | 0.44 | 0.12 | 1.95 |
+| n-gram, n = 4 | 79% | 0% | 0% | 0.60 | 0.03 | 0.43 | 0.12 | 2.27 |
+| LSTM | 90% | 0% | 0% | 0.54 | 0.03 | **0.27** | **0.10** | 2.36 |
+| **Transformer** | **90%** | **0%** | **0.1%** | 0.55 | 0.04 | 0.40 | 0.13 | 1.77 |
 
-- With memory, nine generated cycles out of ten are as close to my real playing as my own new cycles
-  are. Without memory, only two out of three are.
-- No generated cycle is a copy of a training cycle, and fewer of their 8-stroke runs come from my
-  playing than my own held-out playing repeats. So the models make new combinations; they don't replay me.
-- The weakest point is how many strokes a cycle has (JS 0.34–0.37 against 0.24 for my real playing).
-  The Transformer plays more sparsely than I do, about 1.8 strokes per beat against my 2.2.
-  It often ends a beat after two strokes where I would play a third. Changing the sampling
-  temperature or adding a bias against ending the beat did not fix it, so it stays as a known weakness.
+- Nine generated cycles out of ten are as close to my real playing as my own new cycles are
+  (92% in version 1); for the Markov chain three out of four (67% in version 1).
+- Still no copies of training cycles.
+- The Transformer still plays too sparsely: 1.8 strokes per beat against my 2.2, the same as in version 1.
+  The LSTM trained on the same data now plays 2.4 and matches the number of strokes per cycle better
+  (JS 0.27 against 0.40).
+
+### Version 1 (November takes only)
+
+| Model | Perplexity ↓ | Next-stroke accuracy | Timing within ±18 ms | Realistic cycles |
+| --- | --- | --- | --- | --- |
+| Markov chain | 6.25 | 43% | 48% | 67% |
+| LSTM | 3.98 | 53% | 53% | 92% |
+| Transformer | 3.83 | 55% | 55% | 92% |
+
+The version-1 models and results are kept in `v1/`.
+
+### Version 2: the December session (`mix_session/`)
+
+1. `rec_mix.py`: finds every stroke in `mix.wav` and labels it with the v2 classifier (2,957 strokes).
+2. `seg.py 30`: finds which usul is played where. Every 24-stroke window is matched to the six usul
+   patterns, and a Viterbi pass allows a change of usul only when it clearly fits better for a long stretch.
+   Result: nine stretches (Usuls 4, 2, 4, 1, 4, 5, 1, 6, 3), from 122 to 600 strokes each.
+3. `mkevents.py`: puts each stretch on a beat grid like `events.py`. The beat is fixed at the same
+   length per stroke gap as in my November take of that usul, so all takes share one grid. Appended to `events.json`.
+4. `train_v2.py`, `seeds.py`, `eval_gen.py 30`, `render_test.py`: training and tests as before.
 
 ### The old Level 2 test, redone (`redo_old_test.py`)
 
@@ -160,25 +188,29 @@ pattern, so it is replaced by the tests above.
 
 ## Limitations
 
-- About twelve minutes of free playing from one player. The neural models start to memorize after a
+- About 23 minutes of free playing from one player. The neural models start to memorize after a
   few hundred training steps, so more recordings are the most important next step
   (see `RECORDING_GUIDE.md`).
 - Stroke types come from the classifier, which is right 86% of the time inside phrases, and the beat
   grid comes from automatic beat tracking. Both add noise to the data.
 - Only three stroke types and three loudness levels. Full and small strokes are told apart only by loudness.
 - Tempo is fixed while generating: the timing inside the beat is learned, but tempo changes are not.
-- The blind listening test of this version has not been done yet.
+- In the December session the usul was found automatically, and its strokes were labeled only by the classifier.
+- The blind listening test of this version has not been done yet. New clips are in `listening_test_v2/clips`
+  (answer key: `listening_test_v2/variation_test3_ANSWER_KEY_open_after_test.json`; don't open it before the test).
 
 ## Run it
 
 ```
 pip install torch librosa numpy soundfile
-python events.py <folder with free/ and takes.pkl>    # -> events.json (already included)
+python events.py <folder with free/ and takes.pkl>    # -> events.json, November takes (already included)
+cd mix_session && python rec_mix.py && python seg.py 30 && python mkevents.py && cd ..   # December session
+python train_v2.py                                    # version 2: models + three test sets
 python tokens.py                                      # token counts and splits
 python train_all.py                                   # n-grams, LSTM, Transformer + held-out scores
 python eval_gen.py 30                                 # generated vs real cycles
 python redo_old_test.py                               # the old Level 2 test, exact and close
-python render_test.py <bank2.pkl> <output folder>     # blind-test clips
+python render_test.py <bank.pkl> <output folder>      # blind-test clips
 ```
 
 Training takes about 3 minutes (LSTM) and 8 minutes (Transformer) on a laptop CPU.
