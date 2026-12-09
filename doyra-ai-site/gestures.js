@@ -5,33 +5,46 @@
 (() => {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
-  const C = { x: 200, y: 302 }, R = 140;           // drum centre and outer radius in the 400x500 box
+  const C = { x: 200, y: 318 }, R = 118;
+  const K = 0.8;                                     // hand scale           // drum centre and outer radius in the 400x500 box
 
-  // where each stroke lands and which fingers play it
+  // where each stroke lands and which fingers play it.
+  // finger: [dx, dy, len, rot, kind]; kind: 'strike' (hits the skin), 'rest' (held back),
+  // 'curl' (folded), 'pinky' (noxun: pressed on the ring finger, then released).
   const STROKES = {
     bum: {
       key: 'bum_main', hand: 'main', title: 'bum', syl: null,
-      where: 'middle of the skin, fingers together',
-      tip: { r: 0, a: 0 }, from: -62, fingers: [[-27, 0, 104], [-9, 8, 114], [9, 6, 110], [27, -6, 96]],
-      zone: { r: 50, ring: false },
+      where: 'a little off the centre of the skin, fingers together',
+      note: 'fingers together, a little off centre',
+      tip: { r: 34, a: -30 }, from: -62,
+      fingers: [[-27, -4, 100, 0, 'strike'], [-9, 6, 112, 0, 'strike'], [9, 4, 108, 0, 'strike'], [27, -8, 92, 0, 'strike']],
+      zone: { r: 32 },
     },
     bak: {
       key: 'bak_main', hand: 'main', title: 'bak', syl: 'ta',
-      where: 'near the rim, a sharp slap of the fingers',
-      tip: { r: 110, a: -24 }, from: -58, fingers: [[-18, 4, 108], [0, 10, 116], [18, 4, 106]],
-      zone: { r: 22, ring: true },
+      where: 'between the middle and the rim, four fingers open',
+      note: 'four fingers open',
+      tip: { r: 66, a: -24 }, from: -60,
+      fingers: [[-48, -10, 100, 13, 'strike'], [-16, 4, 112, 4, 'strike'], [16, 2, 106, -4, 'strike'], [48, -14, 88, -13, 'strike']],
+      zone: { r: 30 },
     },
     'kichik-bak': {
       key: 'kichik_bak_main', hand: 'main', title: 'kichik bak', syl: 'ta',
-      where: 'near the rim, one finger, lighter',
-      tip: { r: 116, a: 6 }, from: -52, fingers: [[0, 0, 110]], curled: [[-21, -66, 46], [-41, -72, 42], [-60, -80, 36]],
-      zone: { r: 14, ring: true },
+      where: 'same area as bak, ring finger only, lighter',
+      note: 'ring finger only',
+      tip: { r: 70, a: -20 }, from: -58,
+      fingers: [[-40, -64, 48, 0, 'curl'], [-20, -70, 52, 0, 'curl'], [0, 0, 104, 0, 'strike'], [20, -58, 42, 0, 'curl']],
+      label: { finger: 2, text: 'ring' },
+      zone: { r: 13 },
     },
     noxun: {
       key: 'noxun_secondary', hand: 'secondary', title: 'noxun', syl: 'ka',
-      where: 'pinky of the holding hand, driven by the ring finger',
-      tip: { r: 120, a: 196 }, from: 200, fingers: [[0, 0, 74]], curled: [[-19, -30, 50]], hold: true,
-      zone: { r: 13, ring: true },
+      where: 'pinky of the holding hand: pressed on the ring finger, then let go',
+      note: 'pinky pushes off the ring finger',
+      tip: { r: 94, a: 194 }, from: 196, hold: true,
+      fingers: [[0, 0, 62, 0, 'pinky'], [-19, -6, 74, 0, 'rest'], [-38, -12, 78, 0, 'rest']],
+      label: { finger: 0, text: 'pinky' },
+      zone: { r: 11 },
     },
   };
 
@@ -61,22 +74,30 @@
     el('circle', { cx: C.x, cy: C.y, r: R - 9, fill: 'none', stroke: 'rgba(120,80,40,.25)', 'stroke-width': 6 }, svg);
   }
 
-  function finger(g, x, y, len, w = 20) {
+  function finger(g, x, y, len, w, cls) {
     // local frame: tip at (x, y), finger runs up (negative y) to its base
-    el('rect', { x: x - w / 2, y: y - len, width: w, height: len, rx: w / 2, class: 'gd-finger' }, g);
-    el('path', { d: `M${x - w / 2 + 5} ${y - 7} q${w / 2 - 5} -12 ${w - 10} 0`, class: 'gd-nail' }, g);
-    el('line', { x1: x - w / 2 + 5, y1: y - len * 0.42, x2: x + w / 2 - 5, y2: y - len * 0.42, class: 'gd-crease' }, g);
+    el('rect', { x: x - w / 2, y: y - len, width: w, height: len, rx: w / 2, class: `gd-finger ${cls}` }, g);
+    if (cls !== 'gd-curl') {
+      el('path', { d: `M${x - w / 2 + 5} ${y - 7} q${w / 2 - 5} -12 ${w - 10} 0`, class: 'gd-nail' }, g);
+      el('line', { x1: x - w / 2 + 5, y1: y - len * 0.42, x2: x + w / 2 - 5, y2: y - len * 0.42, class: 'gd-crease' }, g);
+    }
   }
 
-  // a hand in line art: palm, then the extended fingers, then any curled ones
-  function hand(g, fingers, curled = [], w = 20) {
-    const all = fingers.concat(curled);
-    const xs = all.map(([dx]) => dx);
-    const bases = fingers.map(([, dy, len]) => dy - len);
-    const top = Math.min(...bases) - 62, bottom = Math.max(...bases) + 22;
-    el('rect', { x: Math.min(...xs) - w / 2 - 8, y: top, width: Math.max(...xs) - Math.min(...xs) + w + 16, height: bottom - top, rx: 28, class: 'gd-palm' }, g);
-    curled.forEach(([dx, dy, len]) => el('rect', { x: dx - w / 2, y: dy - len, width: w, height: len, rx: w / 2, class: 'gd-finger gd-curled' }, g));
-    fingers.forEach(([dx, dy, len]) => finger(g, dx, dy, len, w));
+  // a hand in line art: palm first, then the fingers; returns the pinky group for noxun
+  function hand(g, fingers, w) {
+    const xs = fingers.map(([dx]) => dx);
+    const bases = fingers.filter((f) => f[4] !== 'curl').map(([, dy, len]) => dy - len);
+    const top = Math.min(...bases) - 62, bottom = Math.max(...bases) + 24;
+    el('rect', { x: Math.min(...xs) - w / 2 - 10, y: top, width: Math.max(...xs) - Math.min(...xs) + w + 20, height: bottom - top, rx: 28, class: 'gd-palm' }, g);
+    let pinky = null;
+    // the pinky is drawn first so the ring finger lies over it when pressed
+    fingers.slice().sort((p, q) => (p[4] === 'pinky' ? -1 : q[4] === 'pinky' ? 1 : 0)).forEach(([dx, dy, len, rot, kind]) => {
+      const base = { x: dx, y: dy - len };
+      const fg = el('g', { transform: `rotate(${rot} ${base.x} ${base.y})` }, g);
+      const inner = kind === 'pinky' ? (pinky = el('g', { class: 'gd-flick' }, fg)) : fg;
+      finger(inner, dx, dy, len, kind === 'pinky' ? w - 3 : w, kind === 'curl' ? 'gd-curl' : kind === 'strike' || kind === 'pinky' ? 'gd-strike' : 'gd-rest');
+    });
+    return pinky;
   }
 
   function build(btn) {
@@ -93,24 +114,27 @@
     const ripple = el('circle', { cx: tip.x, cy: tip.y, r: s.zone.r, class: 'gd-ripple' }, svg);
     ripple.style.transformOrigin = `${tip.x}px ${tip.y}px`;
 
-    if (s.hold) {
-      // the holding hand: thumb over the frame at the left, fingers behind it
-      const hold = el('g', { class: 'gd-hold' }, svg);
-      const th = polar(R - 6, 168);
-      el('rect', { x: -40, y: th.y - 70, width: th.x - 12 + 40, height: 140, rx: 34, class: 'gd-palm' }, hold);
-      el('rect', { x: th.x - 60, y: th.y - 12, width: 96, height: 24, rx: 12, class: 'gd-finger', transform: `rotate(-14 ${th.x} ${th.y})` }, hold);
+    // the striking fingers, in a frame rotated so they point at the tip
+    const rot = s.from + 90;
+    const outer = el('g', { transform: `translate(${tip.x} ${tip.y}) rotate(${rot}) scale(${K})` }, svg);
+    const tapper = el('g', { class: s.hold ? 'gd-still' : 'gd-tapper' }, outer);
+    hand(tapper, s.fingers, s.hold ? 18 : 20);
+    if (s.label) {
+      // name the playing finger, in page coordinates so the text stays upright
+      const [dx, dy, len] = s.fingers[s.label.finger];
+      const lx = (dx + 40) * K, ly = (dy - len * 0.55) * K, t = rot * Math.PI / 180;
+      const gx = tip.x + lx * Math.cos(t) - ly * Math.sin(t), gy = tip.y + lx * Math.sin(t) + ly * Math.cos(t);
+      const lt = el('text', { x: gx, y: gy, class: 'gd-flabel', 'text-anchor': 'middle' }, svg);
+      lt.textContent = s.label.text;
     }
 
-    // the striking fingers, in a frame rotated so they point at the tip
-    const outer = el('g', { transform: `translate(${tip.x} ${tip.y}) rotate(${s.from + 90})` }, svg);
-    const tapper = el('g', { class: 'gd-tapper' }, outer);
-    hand(tapper, s.fingers, s.curled || [], s.hold ? 17 : 20);
-
     // labels
-    const t = el('text', { x: 200, y: 88, class: 'gd-title', 'text-anchor': 'middle' }, svg);
+    const t = el('text', { x: 200, y: 92, class: 'gd-title', 'text-anchor': 'middle' }, svg);
     t.textContent = s.title;
-    const sub = el('text', { x: 200, y: 118, class: 'gd-sub', 'text-anchor': 'middle' }, svg);
+    const sub = el('text', { x: 200, y: 122, class: 'gd-sub', 'text-anchor': 'middle' }, svg);
     sub.textContent = `${s.hand} hand${s.syl ? ' · ' + s.syl : ''}`;
+    const note = el('text', { x: 200, y: 146, class: 'gd-note', 'text-anchor': 'middle' }, svg);
+    note.textContent = s.note;
 
     btn.prepend(svg);
     btn.setAttribute('aria-label', `Play ${s.title}, ${s.hand} hand: ${s.where}`);
